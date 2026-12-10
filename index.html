@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>المتجر</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#fff);--ink:var(--tg-theme-text-color,#14232b);
+--panel:var(--tg-theme-secondary-bg-color,#eef3f5);--hint:var(--tg-theme-hint-color,#6b7c85);
+--go:var(--tg-theme-button-color,#0f7c8c);--on:var(--tg-theme-button-text-color,#fff)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Tahoma,sans-serif;
+padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+h1{margin:0 0 16px;font-size:1.5rem}
+main{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px;margin:auto}
+h1{grid-column:1/-1}
+button{font:inherit;font-weight:700;min-height:76px;border:0;border-radius:14px;
+background:var(--panel);color:var(--ink);cursor:pointer}
+button.buy{grid-column:1/-1;min-height:112px;font-size:1.25rem;background:var(--go);color:var(--on)}
+button.wide{grid-column:1/-1;min-height:56px}
+button:disabled{opacity:.4}
+button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+</style>
+</head>
+<body>
+<main id="app"><h1 id="title"></h1></main>
+<script>
+const q = new URLSearchParams(location.search), en = q.get('lang') === 'en';
+const list = k => (q.get(k) || '').split(',');
+const items = [
+  ['buy','buy_number','شراء رقم','Buy a number','buy'],
+  ['sell','sell_account','بيع حساب','Sell an account',''],
+  ['deposit','deposit','تعبئة الرصيد','Top up',''],
+  ['withdraw','withdraw','سحب الأرباح','Withdraw',''],
+  ['more','more','حسابي والمزيد','Account and more',''],
+  ['main','ch_main','القناة الأساسية','Main channel','wide'],
+  ['act','ch_purchases','التفعيلات','Activations','wide']
+];
+if (en) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
+document.getElementById('title').textContent = en ? 'What do you need?' : 'ماذا تريد؟';
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+for (const [key, action, ar, eng, cls] of items) {
+  if (list('hide').includes(key)) continue;
+  const b = document.createElement('button');
+  b.textContent = en ? eng : ar;
+  b.className = cls;
+  b.disabled = list('off').includes(key);
+  b.onclick = () => tg && tg.sendData(action);
+  document.getElementById('app').appendChild(b);
+}
+</script>
+</body>
+</html>
