@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>استئجار هدايا تليجرام | Gift Rental Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-elevated: #111827;
+      --card: #161f33;
+      --card-hover: #1c2740;
+      --border: rgba(148, 163, 184, 0.14);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --accent-2: #8b5cf6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-elevated: #ffffff;
+      --card: #ffffff;
+      --card-hover: #f8fafc;
+      --border: rgba(15, 23, 42, 0.10);
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --accent-2: #7c3aed;
+      --success: #059669;
+      --warning: #d97706;
+      --shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 14px 14px 20px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      box-shadow: var(--shadow);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .brand span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .balance-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Search */
+    .search-box {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .search-box input::placeholder { color: var(--text-muted); }
+
+    /* Views */
+    .view { display: none; animation: fadeIn 0.2s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Gift Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .gift-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .gift-card:active { transform: scale(0.98); }
+    .gift-card:hover { border-color: var(--accent); background: var(--card-hover); }
+    .gift-art {
+      height: 92px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, var(--accent-soft), rgba(139, 92, 246, 0.14));
+      display: grid;
+      place-items: center;
+      font-size: 40px;
+      position: relative;
+    }
+    .badge {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      background: rgba(16, 185, 129, 0.18);
+      color: var(--success);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 999px;
+    }
+    .gift-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.3;
+    }
+    .gift-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .gift-price {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Cards & Settings */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .panel h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .seg-group.two { grid-template-columns: repeat(2, 1fr); }
+    .seg-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      padding: 10px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    /* Rental List */
+    .rental-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .rental-item:last-child { border-bottom: none; }
+    .rental-title { font-size: 13px; font-weight: 700; }
+    .rental-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .status-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+      padding: 8px 12px 12px;
+      z-index: 20;
+    }
+    .nav-inner {
+      width: 100%;
+      max-width: 480px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .nav-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .nav-btn .ico { font-size: 18px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.65);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .modal-head h2 { margin: 0; font-size: 16px; }
+    .close-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .days-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 10px 0;
+    }
+    .days-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .days-badge {
+      min-width: 68px;
+      text-align: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 6px 8px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .quick-days {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .breakdown {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 12px;
+    }
+    .b-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      color: var(--text-muted);
+    }
+    .b-row strong { color: var(--text); }
+    .b-row.total {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--text);
+      font-weight: 700;
+    }
+    .notice-box {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .primary-btn {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      padding: 12px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .primary-btn:active { transform: scale(0.99); }
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--success);
+      color: #ffffff;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+      z-index: 90;
+      box-shadow: var(--shadow);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast">تم تأكيد الطلب بنجاح</div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">🎁</div>
+        <div>
+          <h1>متجر إيجار الهدايا</h1>
+          <span>تنفيذ عبر محفظة البوت</span>
+        </div>
+      </div>
+      <div class="balance-pill" id="balanceDisplay">1.00 USDT</div>
+    </header>
+
+    <!-- View: Market -->
+    <section class="view active" id="view-market">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="ابحث عن هدية (كعكة، نجمة، قبعة...)" oninput="renderGifts()" />
+      </div>
+      <div class="grid" id="giftGrid"></div>
+    </section>
+
+    <!-- View: My Rentals -->
+    <section class="view" id="view-rentals">
+      <div class="panel">
+        <h3>طلباتي النشطة</h3>
+        <div id="rentalsList">
+          <div class="hint">لا توجد هدايا مستأجرة حالياً. اختر هدية من السوق لبدء أول طلب.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- View: Settings -->
+    <section class="view" id="view-settings">
+      <div class="panel">
+        <h3>عملة العرض والدفع</h3>
+        <div class="seg-group" id="currencyGroup">
+          <button class="seg-btn active" data-curr="USDT" onclick="setCurrency('USDT')">USDT</button>
+          <button class="seg-btn" data-curr="STARS" onclick="setCurrency('STARS')">⭐ Stars</button>
+          <button class="seg-btn" data-curr="GRAM" onclick="setCurrency('GRAM')">💎 GRAM</button>
+        </div>
+        <div class="hint" id="rateHint">الأسعار الأساسية محسوبة بالدولار (USDT) ويتم تحويلها تلقائياً عند تغيير العملة.</div>
+      </div>
+
+      <div class="panel">
+        <h3>المظهر (الإضاءة)</h3>
+        <div class="seg-group two" id="themeGroup">
+          <button class="seg-btn active" data-theme="dark" onclick="setTheme('dark')">🌙 داكن</button>
+          <button class="seg-btn" data-theme="light" onclick="setTheme('light')">☀️ فاتح</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>ملاحظة الربط والاستلام</h3>
+        <div class="hint" style="margin-top:0;">
+          هنا يُوضع شرح طريقة استلام الهدية وربط الحساب (بدون أي طلبات تسجيل دخول خارجية أو مشاركة جلسات حساسة).
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <div class="nav-inner">
+      <button class="nav-btn active" data-tab="market" onclick="switchTab('market')">
+        <span class="ico">🛍️</span><span>السوق</span>
+      </button>
+      <button class="nav-btn" data-tab="rentals" onclick="switchTab('rentals')">
+        <span class="ico">⏳</span><span>إيجاراتي</span>
+      </button>
+      <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+        <span class="ico">⚙️</span><span>الإعدادات</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Rent Modal -->
+  <div class="modal-backdrop" id="rentModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modalTitle">استئجار هدية</h2>
+        <button class="close-btn" onclick="closeModal()">×</button>
+      </div>
+
+      <div class="gift-meta" id="modalRange">المدة المتاحة: -</div>
+
+      <div class="days-row">
+        <input type="range" id="daysSlider" min="1" max="30" value="2" oninput="onDaysChange(this.value)" />
+        <div class="days-badge" id="daysBadge">2 يوم</div>
+      </div>
+      <div class="quick-days" id="quickDays"></div>
+
+      <div class="breakdown">
+        <div class="b-row"><span>سعر الإيجار للمدة</span><strong id="bSubtotal">-</strong></div>
+        <div class="b-row"><span>عمولة البوت (حسب الشريحة)</span><strong id="bBotFee">-</strong></div>
+        <div class="b-row"><span>رسوم الشبكة التقديرية (حد أقصى)</span><strong id="bNetFee">-</strong></div>
+        <div class="b-row total"><span>الإجمالي التقديري</span><strong id="bTotal">-</strong></div>
+      </div>
+
+      <div class="notice-box">
+        <strong>تنويه الربط والرسوم:</strong> رسوم الشبكة تقديرية (قد تكون أقل أو يُعاد جزء منها حسب الشبكة). عند التأكيد، سيتم حجز الطلب وتوضيح خطوة استلام/ربط الهدية بحسابك.
+      </div>
+
+      <button class="primary-btn" onclick="confirmRent()">تأكيد الاستئجار</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    // أسعار صرف تقريبية للعرض (يمكن ربطها بـ API لاحقاً)
+    const CURRENCIES = {
+      USDT:  { symbol: 'USDT',  rate: 1.0,  decimals: 2 },
+      STARS: { symbol: 'Stars', rate: 50.0, decimals: 0 }, // 1$ ≈ 50 Stars
+      GRAM:  { symbol: 'GRAM',  rate: 0.77, decimals: 3 }, // مثال وفق الصورة
+    };
+
+    // شرائح عمولة البوت المعتمدة بدون فجوات
+    const BOT_FEE_TIERS = [
+      [0.10, 0.01],
+      [0.30, 0.02],
+      [0.60, 0.03],
+      [1.00, 0.04],
+      [2.00, 0.05],
+      [5.00, 0.06],
+      [10.00, 0.08],
+      [100.00, 0.10],
+      [500.00, 0.11],
+      [1000.00, 0.15],
+      [Infinity, 0.17],
+    ];
+    const ESTIMATED_NETWORK_FEE_MAX = 0.10;
+
+    // بيانات تجريبية للهدايا (بنطاقات أيام صاحب الهدية)
+    const GIFTS = [
+      { id: 'cake_140959', icon: '🎂', title: 'كعكة منزلية الصنع #140959', dailyUsd: 0.01, minDays: 2, maxDays: 34 },
+      { id: 'star_4021',   icon: '🌟', title: 'نجمة ملكية #4021',          dailyUsd: 0.08, minDays: 1, maxDays: 14 },
+      { id: 'hat_8812',    icon: '🎩', title: 'قبعة كلاسيكية #8812',       dailyUsd: 0.25, minDays: 3, maxDays: 30 },
+      { id: 'gem_104',     icon: '💎', title: 'ماسة نادرة #104',           dailyUsd: 1.50, minDays: 1, maxDays: 7  },
+    ];
+
+    let state = {
+      currency: localStorage.getItem('gr_curr') || 'USDT',
+      theme: localStorage.getItem('gr_theme') || 'dark',
+      balanceUsd: 1.00,
+      selectedGift: null,
+      selectedDays: 2,
+      rentals: [],
+    };
+
+    function getBotFee(subtotalUsd) {
+      for (const [upper, fee] of BOT_FEE_TIERS) {
+        if (subtotalUsd < upper) return fee;
+      }
+      return 0.17;
+    }
+
+    function fmt(usd) {
+      const c = CURRENCIES[state.currency];
+      const val = usd * c.rate;
+      return `${val.toFixed(c.decimals)} ${c.symbol}`;
+    }
+
+    function setTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('gr_theme', theme);
+      document.querySelectorAll('#themeGroup .seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === theme);
+      });
+    }
+
+    function setCurrency(curr) {
+      state.currency = curr;
+      localStorage.setItem('gr_curr', curr);
+      document.querySelectorAll('#currencyGroup .seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.curr === curr);
+      });
+      document.getElementById('balanceDisplay').textContent = fmt(state.balanceUsd);
+      renderGifts();
+      renderRentals();
+      if (state.selectedGift) updateQuoteUI();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${tab}`).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+    }
+
+    function renderGifts() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const grid = document.getElementById('giftGrid');
+      const items = GIFTS.filter(g => g.title.toLowerCase().includes(q));
+      grid.innerHTML = items.map(g => `
+        <div class="gift-card" onclick="openGift('${g.id}')">
+          <div class="gift-art">
+            <span class="badge">متاحة</span>
+            <span>${g.icon}</span>
+          </div>
+          <div class="gift-title">${g.title}</div>
+          <div class="gift-meta">المدة: ${g.minDays} - ${g.maxDays} يوم</div>
+          <div class="gift-price">
+            <span>اليوم</span>
+            <span>${fmt(g.dailyUsd)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderRentals() {
+      const box = document.getElementById('rentalsList');
+      if (!state.rentals.length) {
+        box.innerHTML = '<div class="hint">لا توجد هدايا مستأجرة حالياً. اختر هدية من السوق لبدء أول طلب.</div>';
+        return;
+      }
+      box.innerHTML = state.rentals.map(r => `
+        <div class="rental-item">
+          <div>
+            <div class="rental-title">${r.icon} ${r.title}</div>
+            <div class="rental-sub">${r.days} يوم • الإجمالي: ${fmt(r.totalUsd)}</div>
+          </div>
+          <div class="status-pill">قيد التنفيذ</div>
+        </div>
+      `).join('');
+    }
+
+    function openGift(id) {
+      const g = GIFTS.find(x => x.id === id);
+      if (!g) return;
+      state.selectedGift = g;
+      state.selectedDays = g.minDays;
+
+      document.getElementById('modalTitle').textContent = `${g.icon} ${g.title}`;
+      document.getElementById('modalRange').textContent = `المدة المتاحة من صاحب الهدية: ${g.minDays} إلى ${g.maxDays} يوماً`;
+
+      const slider = document.getElementById('daysSlider');
+      slider.min = g.minDays;
+      slider.max = g.maxDays;
+      slider.value = g.minDays;
+
+      const presets = [g.minDays, 3, 7, 14, 30, g.maxDays]
+        .filter((v, i, a) => v >= g.minDays && v <= g.maxDays && a.indexOf(v) === i)
+        .sort((a, b) => a - b);
+
+      document.getElementById('quickDays').innerHTML = presets.map(d =>
+        `<button class="chip ${d === state.selectedDays ? 'active' : ''}" onclick="onDaysChange(${d})">${d} يوم</button>`
+      ).join('');
+
+      updateQuoteUI();
+      document.getElementById('rentModal').classList.add('open');
+    }
+
+    function onDaysChange(val) {
+      state.selectedDays = Number(val);
+      document.getElementById('daysSlider').value = state.selectedDays;
+      document.querySelectorAll('#quickDays .chip').forEach(ch => {
+        ch.classList.toggle('active', ch.textContent.startsWith(`${state.selectedDays} `));
+      });
+      updateQuoteUI();
+    }
+
+    function updateQuoteUI() {
+      const g = state.selectedGift;
+      const d = state.selectedDays;
+      const subtotal = Number((g.dailyUsd * d).toFixed(4));
+      const botFee = getBotFee(subtotal);
+      const total = Number((subtotal + botFee + ESTIMATED_NETWORK_FEE_MAX).toFixed(4));
+
+      document.getElementById('daysBadge').textContent = `${d} يوم`;
+      document.getElementById('bSubtotal').textContent = fmt(subtotal);
+      document.getElementById('bBotFee').textContent = fmt(botFee);
+      document.getElementById('bNetFee').textContent = `حتى ${fmt(ESTIMATED_NETWORK_FEE_MAX)}`;
+      document.getElementById('bTotal').textContent = fmt(total);
+    }
+
+    function closeModal() {
+      document.getElementById('rentModal').classList.remove('open');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function confirmRent() {
+      const g = state.selectedGift;
+      const d = state.selectedDays;
+      const subtotal = Number((g.dailyUsd * d).toFixed(4));
+      const botFee = getBotFee(subtotal);
+      const total = Number((subtotal + botFee + ESTIMATED_NETWORK_FEE_MAX).toFixed(4));
+
+      if (state.balanceUsd < total) {
+        showToast('الرصيد غير كافٍ، يرجى الشحن');
+        return;
+      }
+
+      state.balanceUsd = Number((state.balanceUsd - total).toFixed(4));
+      state.rentals.unshift({ icon: g.icon, title: g.title, days: d, totalUsd: total });
+
+      document.getElementById('balanceDisplay').textContent = fmt(state.balanceUsd);
+      renderRentals();
+      closeModal();
+      switchTab('rentals');
+      showToast('تم تسجيل طلب الاستئجار بنجاح');
+    }
+
+    // init
+    setTheme(state.theme);
+    setCurrency(state.currency);
+  </script>
+</body>
+</html>
